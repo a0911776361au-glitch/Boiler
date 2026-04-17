@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>甲級鍋爐模擬考（正式版）</title>
+<style>
+body { font-family: Arial; background:#f5f5f5; padding:20px;}
+.question {background:#fff; padding:15px; margin:10px 0; border-radius:8px;}
+button {padding:10px 20px; font-size:16px; margin-top:10px;}
+.result {font-size:18px; margin-top:20px;}
+.correct {color:green;}
+.wrong {color:red;}
+.timer {font-size:22px; color:red; margin-bottom:10px;}
+</style>
+</head>
+
+<body>
+
+<h2>甲級鍋爐模擬考（正式模式）</h2>
+<div class="timer" id="timer">剩餘時間：--</div>
+
+<form id="quizForm"></form>
+
+<button onclick="submitQuiz()">交卷</button>
+
+<div class="result" id="result"></div>
+
+<script>
+
+// ⏱️ 設定考試時間（分鐘）
+let examTime = 20; // 可改 30、60
+
+let timeLeft = examTime * 60;
+
+const questions = [
+{q:"鍋爐點火前準備何者錯誤？",options:["水位調整","檢查排氣閥","通風過大會熄火","不可開排氣閥"],answer:3},
+{q:"蒸汽配管設備應設置？",options:["安全閥","剖水器","減壓閥","沖放閥"],answer:2},
+{q:"連續沖放裝置何者錯誤？",options:["80mm以下","水面附近","底部","送脫氣器"],answer:3},
+{q:"傳熱面錯誤？",options:["輻射","對流","水冷壁","增加強度"],answer:4},
+{q:"三元素控制不含？",options:["水位","壓力","流量","給水"],answer:2},
+{q:"pH值？",options:["11~11.8","8~9","7~8","12~12.9"],answer:1},
+{q:"去除不純物？",options:["銅","鐵","鋁","鉛"],answer:2},
+{q:"熱媒油溫？",options:["260","290","320","350"],answer:1},
+{q:"防氧化氣體？",options:["氮","CO2","氧","氫"],answer:1},
+{q:"調節量？",options:["溫度","水量","閥","壓"],answer:1},
+
+{q:"採樣孔距離？",options:["2","4","6","8"],answer:2},
+{q:"分離錯誤？",options:["離心","冷凝","遮板","網板"],answer:2},
+{q:"比例動作？",options:["onoff","微分","積分","比例"],answer:4},
+{q:"非附屬設備？",options:["給水泵","循環","膨脹","儲槽"],answer:1},
+{q:"絕緣測試？",options:["電源","絕緣","運轉","燈"],answer:2},
+{q:"泵曲線？",options:["Q-P","Q-H","Q-η","Q-Δh"],answer:2},
+{q:"電動機？",options:["單相","三相","直流","其他"],answer:2},
+{q:"避免壓升？",options:["腐蝕","損傷","水減少","閥壞"],answer:2},
+{q:"非清罐目的？",options:["水垢","軟化","除氣","防濃"],answer:3},
+{q:"安全閥試驗？",options:["65","70","75","80"],answer:3},
+
+{q:"60°C=?K",options:["289","306","333","520"],answer:2},
+{q:"水性質錯誤？",options:["pH7","硬度","煮沸","分類"],answer:2},
+{q:"非燃燒計？",options:["風","CO2","油位","O2"],answer:3},
+{q:"最大損失？",options:["輻射","排煙","未燃","水分"],answer:2},
+{q:"壓降體積？",options:["膨脹","收縮","不變","突變"],answer:1},
+{q:"端板應力？",options:["拉","彎","剪","壓"],answer:2},
+{q:"排煙高原因？",options:["溫高","積灰","水垢","二燃"],answer:1},
+{q:"非腐蝕原因？",options:["水","停用","清洗","燃燒"],answer:4},
+{q:"水鎚？",options:["膨脹","水鎚","振動","追逐"],answer:2},
+{q:"溫降原因？",options:["汽水共出","省煤器","爆","損"],answer:1},
+
+{q:"終止契約？",options:["判刑","不服","遲到","曠工"],answer:4},
+{q:"危害？",options:["心理","神經","聽力","白指"],answer:1},
+{q:"營業秘密？",options:["未用","犯罪","未用不罪","未損"],answer:2},
+{q:"電子煙錯？",options:["尼古丁","戒菸","致癌","爆炸"],answer:2},
+{q:"換氣目的？",options:["防爆","防腐","空氣","檢查"],answer:1}
+];
+
+// 🎲 隨機排序
+questions.sort(() => Math.random() - 0.5);
+
+const form = document.getElementById("quizForm");
+
+// 顯示題目
+questions.forEach((q, i)=>{
+let div = document.createElement("div");
+div.className="question";
+
+let html = `<p>${i+1}. ${q.q}</p>`;
+q.options.forEach((opt, idx)=>{
+html += `<label><input type="radio" name="q${i}" value="${idx+1}"> ${opt}</label><br>`;
+});
+
+div.innerHTML = html;
+form.appendChild(div);
+});
+
+// ⏱️ 計時器
+const timerEl = document.getElementById("timer");
+
+const timer = setInterval(()=>{
+timeLeft--;
+let min = Math.floor(timeLeft/60);
+let sec = timeLeft%60;
+timerEl.innerHTML = `剩餘時間：${min}:${sec.toString().padStart(2,'0')}`;
+
+if(timeLeft <= 0){
+clearInterval(timer);
+alert("時間到，自動交卷！");
+submitQuiz();
+}
+},1000);
+
+
+// 📝 交卷
+function submitQuiz(){
+clearInterval(timer);
+
+let score = 0;
+let resultHTML = "";
+
+questions.forEach((q, i)=>{
+let selected = document.querySelector(`input[name=q${i}]:checked`);
+
+if(selected && parseInt(selected.value) === q.answer){
+score++;
+resultHTML += `<p class="correct">第${i+1}題 ✔</p>`;
+}else{
+resultHTML += `<p class="wrong">第${i+1}題 ✘ 正確：${q.answer}</p>`;
+}
+});
+
+document.getElementById("result").innerHTML =
+`🎯 得分：${score} / ${questions.length}` + resultHTML;
+
+window.scrollTo(0, document.body.scrollHeight);
+}
+
+</script>
+
+</body>
+</html>
